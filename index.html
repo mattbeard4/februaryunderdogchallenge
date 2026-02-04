@@ -598,55 +598,57 @@
     .funnel-container {
       display: flex;
       flex-direction: column;
-      gap: 0;
-      max-width: 800px;
+      gap: 8px;
+      max-width: 900px;
       margin: 0 auto;
     }
 
     .funnel-stage {
-      display: flex;
+      display: grid;
+      grid-template-columns: 180px 1fr 80px 60px;
       align-items: center;
-      justify-content: center;
-      padding: 20px;
-      position: relative;
-      transition: all 0.3s ease;
-    }
-
-    .funnel-stage:hover {
-      transform: scale(1.02);
-    }
-
-    .funnel-bar {
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      border-radius: 8px;
-      transition: all 0.3s ease;
-      min-width: 280px;
-      gap: 20px;
+      gap: 16px;
+      padding: 8px 0;
     }
 
     .funnel-label {
       font-weight: 600;
       font-size: 14px;
       white-space: nowrap;
+      text-align: right;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .funnel-bar-wrapper {
+      height: 50px;
+      display: flex;
+      align-items: center;
+    }
+
+    .funnel-bar {
+      height: 100%;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      min-width: 20px;
+    }
+
+    .funnel-bar:hover {
+      transform: scaleY(1.1);
+      filter: brightness(1.1);
     }
 
     .funnel-value {
       font-family: 'Space Mono', monospace;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
-      white-space: nowrap;
+      color: #fff;
       text-align: right;
     }
 
     .funnel-rate {
-      position: absolute;
-      right: -80px;
       font-size: 12px;
       color: rgba(255, 255, 255, 0.5);
+      text-align: left;
     }
 
     @media (max-width: 768px) {
@@ -676,8 +678,21 @@
         grid-template-columns: 1fr;
       }
 
+      .funnel-stage {
+        grid-template-columns: 120px 1fr 60px 50px;
+        gap: 10px;
+      }
+
+      .funnel-label {
+        font-size: 12px;
+      }
+
+      .funnel-value {
+        font-size: 16px;
+      }
+
       .funnel-rate {
-        display: none;
+        font-size: 10px;
       }
     }
   </style>
@@ -742,7 +757,7 @@
     </div>
 
     <!-- Overview Tab -->
-    <div class="tab-content active" id="overview-content">
+    <div class="tab-content active" id="overview-content" style="display: block;">
       <h3 class="section-title">📈 Group Totals</h3>
       <div class="stats-grid" id="groupStats"></div>
 
@@ -801,6 +816,10 @@
 
     // Initialize
     document.addEventListener('DOMContentLoaded', () => {
+      // Ensure initial active tab is visible
+      const activeTab = document.querySelector('.tab-content.active');
+      if (activeTab) activeTab.style.display = 'block';
+      
       refreshData();
     });
 
@@ -819,14 +838,16 @@
     }
 
     function showLoading(show) {
-      document.getElementById('loading').classList.toggle('active', show);
-      document.querySelectorAll('.tab-content').forEach(el => {
-        if (!show && el.classList.contains('active')) {
-          el.style.display = 'block';
-        } else if (show) {
-          el.style.display = 'none';
-        }
-      });
+      const loading = document.getElementById('loading');
+      const activeContent = document.querySelector('.tab-content.active');
+      
+      if (show) {
+        loading.classList.add('active');
+        if (activeContent) activeContent.style.display = 'none';
+      } else {
+        loading.classList.remove('active');
+        if (activeContent) activeContent.style.display = 'block';
+      }
     }
 
     function handleDateFilterChange() {
@@ -914,17 +935,18 @@
       const colors = ['#FF6B35', '#ff8c42', '#FFD700', '#00ff88', '#00d4ff', '#a855f7', '#22c55e'];
 
       document.getElementById('funnelChart').innerHTML = stages.map((stage, i) => {
-        const width = maxValue > 0 ? Math.max((totals[stage.key] / maxValue) * 100, 20) : 20;
+        const width = maxValue > 0 ? Math.max((totals[stage.key] / maxValue) * 100, 5) : 5;
         const prevValue = i > 0 ? totals[stages[i-1].key] : totals[stage.key];
         const rate = prevValue > 0 ? ((totals[stage.key] / prevValue) * 100).toFixed(1) : 0;
         
         return `
           <div class="funnel-stage">
-            <div class="funnel-bar" style="width: ${width}%; background: linear-gradient(135deg, ${colors[i]}, ${colors[i]}88);">
-              <span class="funnel-label">${stage.label}</span>
-              <span class="funnel-value">${formatNumber(totals[stage.key])}</span>
+            <span class="funnel-label">${stage.label}</span>
+            <div class="funnel-bar-wrapper">
+              <div class="funnel-bar" style="width: ${width}%; background: linear-gradient(135deg, ${colors[i]}, ${colors[i]}88);"></div>
             </div>
-            ${i > 0 ? `<span class="funnel-rate">${rate}%</span>` : ''}
+            <span class="funnel-value">${formatNumber(totals[stage.key])}</span>
+            <span class="funnel-rate">${i > 0 ? rate + '%' : ''}</span>
           </div>
         `;
       }).join('');
